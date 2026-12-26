@@ -90,7 +90,7 @@ public class BattleFinishService {
 
         if (!battlesToUpdate.isEmpty()) {
             battleRepositoryPort.saveAll(battlesToUpdate);
-            grantBatchBattleRewards(battlesToUpdate, rivalMap);
+            grantBattleRewards(battlesToUpdate, rivalMap);
         }
         log.info("Expired battles processed. done={}", battlesToUpdate.size());
     }
@@ -129,12 +129,7 @@ public class BattleFinishService {
             Long winnerId = determineWinner(latest.id(), rival.firstUserId(), rival.secondUserId(), avgExpByUserAndBattle);
             Battle finished = latest.finishWithWinner(winnerId);
             Battle saved = battleRepositoryPort.save(finished);
-            if (winnerId != null) {
-                Long loserId = rival.firstUserId().equals(winnerId) ? rival.secondUserId() : rival.firstUserId();
-                grantBattleRewards(saved.duration(), winnerId, loserId);
-            } else {
-                grantDrawRewards(saved.duration(), rival.firstUserId(), rival.secondUserId());
-            }
+            grantBattleRewards(List.of(saved), Map.of(rival.id(), rival));
             log.info("Battle lazily finished on query. battleId={}, winnerId={}", saved.id(), winnerId);
             return saved;
         } catch (Exception e) {
@@ -153,7 +148,7 @@ public class BattleFinishService {
         return null; // 무승부
     }
 
-    private void grantBatchBattleRewards(List<Battle> finishedBattles, Map<Long, Rival> rivalMap) {
+    private void grantBattleRewards(List<Battle> finishedBattles, Map<Long, Rival> rivalMap) {
         Set<Long> userIds = new HashSet<>();
         for (Battle battle : finishedBattles) {
             Rival rival = rivalMap.get(battle.rivalId());
@@ -163,6 +158,7 @@ public class BattleFinishService {
         }
         if (userIds.isEmpty()) return;
 
+        // 조회와 스케줄러 모두 배틀 → 사용자(ID 순) 순서로 잠가 서로 기다리는 교착 상태를 막는다
         Map<Long, User> userMap = userRepositoryPort.findAllByIdsForUpdate(List.copyOf(userIds)).stream()
                 .collect(Collectors.toMap(User::id, u -> u));
 
@@ -208,47 +204,6 @@ public class BattleFinishService {
         }
 
         userRepositoryPort.saveAll(new ArrayList<>(userMap.values()));
-        userGoodsHistoryRepositoryPort.saveAll(historyToSave);
-    }
-
-    private void grantBattleRewards(int duration, Long winnerId, Long loserId) {
-        int winnerCookie = WINNER_COOKIE_BY_DURATION.getOrDefault(duration, 0);
-        int loserCookie = winnerCookie / 2;
-
-        List<User> usersToSave = new ArrayList<>();
-        List<UserGoodsHistory> historyToSave = new ArrayList<>();
-
-        userRepositoryPort.findByIdForUpdate(winnerId).ifPresent(winner -> {
-            usersToSave.add(winner.addCookie(winnerCookie));
-            historyToSave.add(new UserGoodsHistory(null, null, GoodsActingCategory.BATTLE_WIN_REWARD, winnerCookie, null, winnerId));
-        });
-        userRepositoryPort.findByIdForUpdate(loserId).ifPresent(loser -> {
-            usersToSave.add(loser.addCookie(loserCookie));
-            historyToSave.add(new UserGoodsHistory(null, null, GoodsActingCategory.BATTLE_LOSE_REWARD, loserCookie, null, loserId));
-        });
-
-        userRepositoryPort.saveAll(usersToSave);
-        userGoodsHistoryRepositoryPort.saveAll(historyToSave);
-    }
-
-    private void grantDrawRewards(int duration, Long firstUserId, Long secondUserId) {
-        int winnerCookie = WINNER_COOKIE_BY_DURATION.getOrDefault(duration, 0);
-        int loserCookie = winnerCookie / 2;
-        int drawCookie = (winnerCookie + loserCookie) / 2;
-
-        List<User> usersToSave = new ArrayList<>();
-        List<UserGoodsHistory> historyToSave = new ArrayList<>();
-
-        userRepositoryPort.findByIdForUpdate(firstUserId).ifPresent(user -> {
-            usersToSave.add(user.addCookie(drawCookie));
-            historyToSave.add(new UserGoodsHistory(null, null, GoodsActingCategory.BATTLE_DRAW_REWARD, drawCookie, null, firstUserId));
-        });
-        userRepositoryPort.findByIdForUpdate(secondUserId).ifPresent(user -> {
-            usersToSave.add(user.addCookie(drawCookie));
-            historyToSave.add(new UserGoodsHistory(null, null, GoodsActingCategory.BATTLE_DRAW_REWARD, drawCookie, null, secondUserId));
-        });
-
-        userRepositoryPort.saveAll(usersToSave);
         userGoodsHistoryRepositoryPort.saveAll(historyToSave);
     }
 }

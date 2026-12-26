@@ -29,6 +29,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -264,8 +265,8 @@ class BattleFinishServiceTest {
         Battle battle = expiredBattle(BattleStatus.IN_PROGRESS);
         Rival rival = new Rival(RIVAL_ID, Instant.now(), Instant.now(),
                 RivalLinkingStatus.ACCEPTED, FIRST_USER_ID, SECOND_USER_ID);
-        User winner = mock(User.class);
-        User loser = mock(User.class);
+        User winner = mockUser(FIRST_USER_ID, 0);
+        User loser = mockUser(SECOND_USER_ID, 0);
 
         when(battleRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(battle));
         when(rivalRepositoryPort.findById(RIVAL_ID)).thenReturn(Optional.of(rival));
@@ -274,8 +275,8 @@ class BattleFinishServiceTest {
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 5.0));
         when(battleRepositoryPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(userRepositoryPort.findByIdForUpdate(FIRST_USER_ID)).thenReturn(Optional.of(winner));
-        when(userRepositoryPort.findByIdForUpdate(SECOND_USER_ID)).thenReturn(Optional.of(loser));
+        when(userRepositoryPort.findAllByIdsForUpdate(argThat(ids -> Set.copyOf(ids).equals(Set.of(FIRST_USER_ID, SECOND_USER_ID)))))
+                .thenReturn(List.of(winner, loser));
 
         Battle result = battleFinishService.finishSingleIfExpired(battle);
 

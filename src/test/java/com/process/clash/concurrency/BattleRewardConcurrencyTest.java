@@ -54,10 +54,10 @@ class BattleRewardConcurrencyTest extends PostgresConcurrencyTestSupport {
         List<Outcome> outcomes = new ArrayList<>();
         for (int i = 0; i < REPEAT; i++) {
             Fixture fixture = createExpiredBattle();
-            outcomes.add(run(fixture, Collections.nCopies(requests, query(fixture))));
+            outcomes.add(run(fixture, Collections.nCopies(requests, query(fixture.battle()))));
         }
 
-        report("조회 " + requests + "건", outcomes);
+        report("조회 " + requests + "건", outcomes, PAID_ONCE);
         assertThat(outcomes).containsOnly(PAID_ONCE);
     }
 
@@ -68,17 +68,38 @@ class BattleRewardConcurrencyTest extends PostgresConcurrencyTestSupport {
         List<Outcome> outcomes = new ArrayList<>();
         for (int i = 0; i < REPEAT; i++) {
             Fixture fixture = createExpiredBattle();
-            List<Runnable> tasks = new ArrayList<>(Collections.nCopies(queries, query(fixture)));
+            List<Runnable> tasks = new ArrayList<>(Collections.nCopies(queries, query(fixture.battle())));
             tasks.add(battleFinishService::finishExpiredBattles);
             outcomes.add(run(fixture, tasks));
         }
 
-        report("조회 " + queries + "건 + 스케줄러", outcomes);
+        report("조회 " + queries + "건 + 스케줄러", outcomes, PAID_ONCE);
         assertThat(outcomes).containsOnly(PAID_ONCE);
     }
 
-    private Runnable query(Fixture fixture) {
-        return () -> battleFinishService.finishSingleIfExpired(fixture.battle());
+    @ParameterizedTest(name = "스케줄러 포함: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("승자가 서로 반대인 두 배틀을 동시에 끝내도 교착 상태 없이 각각 한 번씩 지급된다")
+    void battlesWithOppositeWinners_finishWithoutDeadlock(boolean withScheduler) throws Exception {
+        List<Outcome> outcomes = new ArrayList<>();
+        for (int i = 0; i < REPEAT; i++) {
+            Fixture fixture = createExpiredBattle();
+            Battle opposite = saveExpiredBattle(fixture.battle().rivalId(), fixture.loserId(), 10);
+            List<Runnable> tasks = new ArrayList<>(List.of(query(fixture.battle()), query(opposite)));
+            if (withScheduler) {
+                tasks.add(battleFinishService::finishExpiredBattles);
+            }
+            outcomes.add(run(fixture, tasks));
+        }
+
+        // 두 사람 모두 한 번 이기고 한 번 진다: 300 + 150
+        Outcome bothPaidOnce = new Outcome(450, 2, 450, 2, 0);
+        report("엇갈린 배틀 2건" + (withScheduler ? " + 스케줄러" : ""), outcomes, bothPaidOnce);
+        assertThat(outcomes).containsOnly(bothPaidOnce);
+    }
+
+    private Runnable query(Battle battle) {
+        return () -> battleFinishService.finishSingleIfExpired(battle);
     }
 
     private Outcome run(Fixture fixture, List<Runnable> tasks) throws Exception {
@@ -100,16 +121,23 @@ class BattleRewardConcurrencyTest extends PostgresConcurrencyTestSupport {
                 INSERT INTO rivals (fk_first_user_id, fk_second_user_id, rival_linking_status, created_at, updated_at)
                 VALUES (?, ?, 'ACCEPTED', now(), now()) RETURNING id
                 """, Long.class, winnerId, loserId);
+        return new Fixture(winnerId, loserId, saveExpiredBattle(rivalId, winnerId, 0));
+    }
+
+    /** endedDaysAgo일 전에 끝난 3일 배틀. winnerId만 기간 안에 경험치를 얻었다. */
+    private Battle saveExpiredBattle(Long rivalId, Long winnerId, int endedDaysAgo) {
         Long battleId = jdbc.queryForObject("""
                 INSERT INTO battles (fk_rival_id, fk_applicant_id, battle_status, duration, started_at, end_at, created_at, updated_at)
-                VALUES (?, ?, 'IN_PROGRESS', 3, now() - interval '3 days 1 minute', now() - interval '1 minute', now(), now())
+                VALUES (?, ?, 'IN_PROGRESS', 3,
+                        now() - interval '3 days 1 minute' - ? * interval '1 day',
+                        now() - interval '1 minute' - ? * interval '1 day', now(), now())
                 RETURNING id
-                """, Long.class, rivalId, winnerId);
+                """, Long.class, rivalId, winnerId, endedDaysAgo, endedDaysAgo);
         jdbc.update("""
                 INSERT INTO user_exp_history (fk_user_id, date, earn_exp, acting_category, created_at)
-                VALUES (?, ((now() - interval '2 days') AT TIME ZONE 'Asia/Seoul')::date, 100, 'STUDY_TIME', now())
-                """, winnerId);
-        return new Fixture(winnerId, loserId, battleRepositoryPort.findById(battleId).orElseThrow());
+                VALUES (?, ((now() - interval '2 days' - ? * interval '1 day') AT TIME ZONE 'Asia/Seoul')::date, 100, 'STUDY_TIME', now())
+                """, winnerId, endedDaysAgo);
+        return battleRepositoryPort.findById(battleId).orElseThrow();
     }
 
     private int cookie(Long userId) {
@@ -121,10 +149,10 @@ class BattleRewardConcurrencyTest extends PostgresConcurrencyTestSupport {
                 "SELECT count(*) FROM user_goods_history WHERE fk_user_id = ?", Integer.class, userId);
     }
 
-    private static void report(String scenario, List<Outcome> outcomes) {
+    private static void report(String scenario, List<Outcome> outcomes, Outcome expected) {
         Map<String, Long> counts = outcomes.stream()
                 .collect(Collectors.groupingBy(Outcome::toString, TreeMap::new, Collectors.counting()));
-        long duplicated = outcomes.stream().filter(o -> o.winnerRewards() > 1).count();
+        long duplicated = outcomes.stream().filter(o -> o.winnerRewards() > expected.winnerRewards()).count();
         System.out.printf("[RESULT] %s | 반복 %d | 중복 %d | %s%n", scenario, outcomes.size(), duplicated, counts);
     }
 
