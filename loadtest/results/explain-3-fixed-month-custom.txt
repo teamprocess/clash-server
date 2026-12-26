@@ -1,0 +1,41 @@
+-- 3-fixed / MONTH / custom plan / 7회 중간값 40.2 ms
+-- start=2026-11-27 06:00+09, now=end=2026-12-26T19:13:44.160432+09:00
+
+Sort  (cost=22772.22..22774.72 rows=1001 width=564) (actual time=45.436..45.455 rows=1001 loops=1)
+  Sort Key: ((COALESCE(sum(CASE WHEN (ss.started_at IS NOT NULL) THEN EXTRACT(epoch FROM (LEAST(COALESCE(ss.ended_at, '2026-12-26 19:13:44.160432+09'::timestamp with time zone), '2026-12-26 19:13:44.160432+09'::timestamp with time zone) - GREATEST(ss.started_at, '2026-11-27 06:00:00+09'::timestamp with time zone))) ELSE NULL::numeric END), '0'::numeric))::bigint) DESC
+  Sort Method: quicksort  Memory: 103kB
+  Buffers: shared hit=1747
+  ->  HashAggregate  (cost=22704.81..22722.33 rows=1001 width=564) (actual time=45.237..45.351 rows=1001 loops=1)
+        Group Key: u.id
+        Batches: 1  Memory Usage: 577kB
+        Buffers: shared hit=1744
+        ->  Hash Right Join  (cost=3328.71..20055.54 rows=151387 width=579) (actual time=2.039..24.727 rows=150101 loops=1)
+              Hash Cond: (ss.fk_user_id = u.id)
+              Buffers: shared hit=1744
+              ->  Bitmap Heap Scan on record_active_sessions_v2 ss  (cost=3248.17..17893.43 rows=151387 width=24) (actual time=1.552..10.141 rows=150100 loops=1)
+                    Recheck Cond: ((ended_at >= '2026-11-27 06:00:00+09'::timestamp with time zone) OR (ended_at IS NULL))
+                    Filter: (started_at < '2026-12-26 19:13:44.160432+09'::timestamp with time zone)
+                    Heap Blocks: exact=1549
+                    Buffers: shared hit=1706
+                    ->  BitmapOr  (cost=3248.17..3248.17 rows=151417 width=0) (actual time=1.470..1.470 rows=0 loops=1)
+                          Buffers: shared hit=157
+                          ->  Bitmap Index Scan on idx_record_active_sessions_v2_ended_at  (cost=0.00..3167.60 rows=151357 width=0) (actual time=1.464..1.464 rows=150000 loops=1)
+                                Index Cond: (ended_at >= '2026-11-27 06:00:00+09'::timestamp with time zone)
+                                Buffers: shared hit=154
+                          ->  Bitmap Index Scan on idx_record_active_sessions_v2_ended_at  (cost=0.00..4.88 rows=60 width=0) (actual time=0.005..0.005 rows=100 loops=1)
+                                Index Cond: (ended_at IS NULL)
+                                Buffers: shared hit=3
+              ->  Hash  (cost=68.03..68.03 rows=1001 width=563) (actual time=0.483..0.484 rows=1001 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 80kB
+                    Buffers: shared hit=38
+                    ->  Nested Loop Left Join  (cost=0.00..68.03 rows=1001 width=563) (actual time=0.014..0.405 rows=1001 loops=1)
+                          Join Filter: (((r.fk_first_user_id = u.id) AND (r.fk_second_user_id = '1'::bigint)) OR ((r.fk_second_user_id = u.id) AND (r.fk_first_user_id = '1'::bigint)))
+                          Buffers: shared hit=38
+                          ->  Seq Scan on users u  (cost=0.00..48.01 rows=1001 width=555) (actual time=0.013..0.090 rows=1001 loops=1)
+                                Buffers: shared hit=38
+                          ->  Seq Scan on rivals r  (cost=0.00..0.00 rows=1 width=24) (actual time=0.000..0.000 rows=0 loops=1001)
+                                Filter: (((rival_linking_status)::text = 'ACCEPTED'::text) AND ((fk_second_user_id = '1'::bigint) OR (fk_first_user_id = '1'::bigint)))
+Planning:
+  Buffers: shared hit=338
+Planning Time: 0.563 ms
+Execution Time: 45.535 ms

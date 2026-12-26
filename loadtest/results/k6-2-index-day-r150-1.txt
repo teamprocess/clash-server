@@ -1,0 +1,43 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:measure}
+    ✓ 'p(95)<60000' p(95)=122.74ms
+
+    http_req_failed{scenario:measure}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{scenario:measure}
+    ✓ 'count>0' count=9000
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 11375   128.770555/s
+    checks_succeeded...: 100.00% 11375 out of 11375
+    checks_failed......: 0.00%   0 out of 11375
+
+    ✓ 200
+
+    HTTP
+    http_req_duration..............: avg=52.34ms med=44.2ms  p(95)=112.61ms p(99)=208.66ms max=406.12ms
+      { expected_response:true }...: avg=52.34ms med=44.2ms  p(95)=112.61ms p(99)=208.66ms max=406.12ms
+      { scenario:measure }.........: avg=54.99ms med=45.37ms p(95)=122.74ms p(99)=214.73ms max=406.12ms
+    http_req_failed................: 0.00%  0 out of 11425
+      { scenario:measure }.........: 0.00%  0 out of 9000
+    http_reqs......................: 11425  129.336579/s
+      { scenario:measure }.........: 9000   101.884395/s
+
+    EXECUTION
+    iteration_duration.............: avg=52.48ms med=44.36ms p(95)=113.18ms p(99)=209.07ms max=406.4ms 
+    iterations.....................: 11375  128.770555/s
+    vus............................: 22     min=0          max=34
+    vus_max........................: 55     min=55         max=55
+
+    NETWORK
+    data_received..................: 2.3 GB 26 MB/s
+    data_sent......................: 2.1 MB 23 kB/s
+
+
+
