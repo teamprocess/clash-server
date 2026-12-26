@@ -52,7 +52,7 @@ class SeasonFinishServiceTest {
     @Test
     @DisplayName("유저가 없으면 아무것도 저장하지 않는다")
     void resetAllUsersExp_noUsers_doesNothing() {
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of());
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of());
 
         service.resetAllUsersExp();
 
@@ -65,7 +65,7 @@ class SeasonFinishServiceTest {
     @DisplayName("EXP가 0인 유저는 처리 대상에서 제외한다")
     void resetAllUsersExp_userWithZeroExp_isSkipped() {
         User user = createUser(1L, 0, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -80,7 +80,7 @@ class SeasonFinishServiceTest {
     @DisplayName("시즌 리셋 후 유저의 EXP는 0이다")
     void resetAllUsersExp_updatedUser_hasZeroExp() {
         User user = createUser(1L, 10_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -93,7 +93,7 @@ class SeasonFinishServiceTest {
     @DisplayName("시즌 리셋 후 유저의 RankTier는 NONE이다")
     void resetAllUsersExp_updatedUser_hasNoneRankTier() {
         User user = createUser(1L, 100_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -106,7 +106,7 @@ class SeasonFinishServiceTest {
     @DisplayName("시즌 리셋 후 유저의 ExpTier는 UNRANKED이다")
     void resetAllUsersExp_updatedUser_hasUnrankedExpTier() {
         User user = createUser(1L, 50_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -121,7 +121,7 @@ class SeasonFinishServiceTest {
     @DisplayName("EXP의 10%를 반올림한 쿠키를 지급한다")
     void resetAllUsersExp_cookieReward_isTenPercentRounded() {
         User user = createUser(1L, 135, 0); // 135 * 0.1 = 13.5 → 14
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -134,7 +134,7 @@ class SeasonFinishServiceTest {
     @DisplayName("기존 쿠키에 보상 쿠키를 더한다")
     void resetAllUsersExp_cookieReward_addedToExistingCookies() {
         User user = createUser(1L, 100, 50); // 100 * 0.1 = 10 → totalCookie = 60
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -147,7 +147,7 @@ class SeasonFinishServiceTest {
     @DisplayName("0.5 이상은 올림한다")
     void resetAllUsersExp_cookieReward_roundsHalfUp() {
         User user = createUser(1L, 5, 0); // 5 * 0.1 = 0.5 → 1
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -160,7 +160,7 @@ class SeasonFinishServiceTest {
     @DisplayName("반올림 결과 쿠키가 0이면 GoodsHistory를 저장하지 않는다")
     void resetAllUsersExp_zeroCookieReward_doesNotSaveGoodsHistory() {
         User user = createUser(1L, 4, 0); // 4 * 0.1 = 0.4 → 0
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -173,7 +173,7 @@ class SeasonFinishServiceTest {
     @DisplayName("UserExpHistory에 SEASON_RESET 카테고리로 저장한다")
     void resetAllUsersExp_expHistory_hasSEASON_RESET_category() {
         User user = createUser(1L, 1_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -186,7 +186,7 @@ class SeasonFinishServiceTest {
     @DisplayName("UserExpHistory의 earnExp는 감소한 EXP의 음수값이다")
     void resetAllUsersExp_expHistory_earnExpIsNegativeTotalExp() {
         User user = createUser(1L, 5_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -199,7 +199,7 @@ class SeasonFinishServiceTest {
     @DisplayName("UserExpHistory의 날짜는 오늘이다")
     void resetAllUsersExp_expHistory_dateIsToday() {
         User user = createUser(1L, 1_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -212,7 +212,7 @@ class SeasonFinishServiceTest {
     @DisplayName("UserGoodsHistory에 SEASON_REWARD 카테고리로 저장한다")
     void resetAllUsersExp_goodsHistory_hasSEASON_REWARD_category() {
         User user = createUser(1L, 1_000, 0); // reward = 100
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -225,7 +225,7 @@ class SeasonFinishServiceTest {
     @DisplayName("UserGoodsHistory의 variation은 지급된 쿠키 수량이다")
     void resetAllUsersExp_goodsHistory_variationIsCookieReward() {
         User user = createUser(1L, 1_000, 0); // 1000 * 0.1 = 100
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user));
 
         service.resetAllUsersExp();
 
@@ -241,7 +241,7 @@ class SeasonFinishServiceTest {
     void resetAllUsersExp_mixedUsers_onlyProcessesUsersWithExp() {
         User withExp = createUser(1L, 1_000, 0);
         User withoutExp = createUser(2L, 0, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(withExp, withoutExp));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(withExp, withoutExp));
 
         service.resetAllUsersExp();
 
@@ -256,7 +256,7 @@ class SeasonFinishServiceTest {
     void resetAllUsersExp_multipleUsers_savesAllExpHistories() {
         User user1 = createUser(1L, 1_000, 0);
         User user2 = createUser(2L, 2_000, 0);
-        when(userRepositoryPort.findAllOrderByTotalExpDesc()).thenReturn(List.of(user1, user2));
+        when(userRepositoryPort.findAllActiveForUpdate()).thenReturn(List.of(user1, user2));
 
         service.resetAllUsersExp();
 
