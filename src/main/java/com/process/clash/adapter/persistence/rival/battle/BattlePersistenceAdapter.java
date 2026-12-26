@@ -40,6 +40,13 @@ public class BattlePersistenceAdapter implements BattleRepositoryPort {
     }
 
     @Override
+    public Optional<Battle> findByIdForUpdate(Long id) {
+
+        return battleJpaRepository.findByIdForUpdate(id)
+                .map(battleJpaMapper::toDomain);
+    }
+
+    @Override
     public boolean existsActiveBattleByUserId(Long userId) {
 
         return battleJpaRepository.existsActiveBattleByUserId(userId);

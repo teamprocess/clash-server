@@ -110,8 +110,8 @@ public class BattleFinishService {
             return battle.resolveStatus(now);
         }
 
-        // 실제 DB 상태를 재확인 (다른 요청이나 스케줄러가 이미 처리했을 수 있음)
-        Battle latest = battleRepositoryPort.findById(battle.id()).orElse(battle);
+        // 배틀 행을 잠근 뒤 상태를 재확인한다. 동시에 들어온 요청은 여기서 기다렸다가 DONE을 보고 끝나므로 보상이 한 번만 지급된다.
+        Battle latest = battleRepositoryPort.findByIdForUpdate(battle.id()).orElse(battle);
         if (!latest.isExpiredInProgress(now)) {
             return latest;
         }

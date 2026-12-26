@@ -1,6 +1,8 @@
 package com.process.clash.adapter.persistence.rival.battle;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +13,10 @@ import java.util.Optional;
 
 @Repository
 public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from BattleJpaEntity b where b.id = :id")
+    Optional<BattleJpaEntity> findByIdForUpdate(@Param("id") Long id);
 
     /**
      * 유저가 진행 중인 배틀이 있는지 확인 (만료된 IN_PROGRESS는 제외)

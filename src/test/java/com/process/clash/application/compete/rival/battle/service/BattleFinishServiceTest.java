@@ -258,6 +258,52 @@ class BattleFinishServiceTest {
         verify(battleRepositoryPort, never()).saveAll(any());
     }
 
+    @Test
+    @DisplayName("조회 시점에 만료된 배틀은 잠근 뒤 종료하고 보상을 지급한다")
+    void finishSingleIfExpired_finishesAndGrantsReward() {
+        Battle battle = expiredBattle(BattleStatus.IN_PROGRESS);
+        Rival rival = new Rival(RIVAL_ID, Instant.now(), Instant.now(),
+                RivalLinkingStatus.ACCEPTED, FIRST_USER_ID, SECOND_USER_ID);
+        User winner = mock(User.class);
+        User loser = mock(User.class);
+
+        when(battleRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(battle));
+        when(rivalRepositoryPort.findById(RIVAL_ID)).thenReturn(Optional.of(rival));
+        when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
+                .thenReturn(Map.of(1L, 10.0));
+        when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
+                .thenReturn(Map.of(1L, 5.0));
+        when(battleRepositoryPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepositoryPort.findByIdForUpdate(FIRST_USER_ID)).thenReturn(Optional.of(winner));
+        when(userRepositoryPort.findByIdForUpdate(SECOND_USER_ID)).thenReturn(Optional.of(loser));
+
+        Battle result = battleFinishService.finishSingleIfExpired(battle);
+
+        assertThat(result.battleStatus()).isEqualTo(BattleStatus.DONE);
+        assertThat(result.winnerId()).isEqualTo(FIRST_USER_ID);
+        verify(winner).addCookie(300);
+        verify(loser).addCookie(150);
+    }
+
+    @Test
+    @DisplayName("잠근 뒤 확인한 배틀이 이미 종료됐으면 보상을 지급하지 않는다")
+    void finishSingleIfExpired_doesNotGrantReward_whenAlreadyDone() {
+        Battle done = expiredBattle(BattleStatus.DONE);
+        when(battleRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(done));
+
+        Battle result = battleFinishService.finishSingleIfExpired(expiredBattle(BattleStatus.IN_PROGRESS));
+
+        assertThat(result).isEqualTo(done);
+        verify(battleRepositoryPort, never()).save(any());
+        verifyNoInteractions(userRepositoryPort, userGoodsHistoryRepositoryPort);
+    }
+
+    private Battle expiredBattle(BattleStatus status) {
+        Instant endAt = Instant.now().minus(1, ChronoUnit.DAYS);
+        return new Battle(1L, endAt, endAt, endAt.minus(3, ChronoUnit.DAYS), endAt, 3,
+                status, null, RIVAL_ID, FIRST_USER_ID);
+    }
+
     private User mockUser(Long id, int totalCookie) {
         User user = mock(User.class);
         when(user.id()).thenReturn(id);
