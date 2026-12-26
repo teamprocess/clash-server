@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.springframework.data.annotation.CreatedDate;
@@ -24,6 +25,9 @@ import java.time.Instant;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Table(name = "users")
+// 락 없이 읽고 저장하는 작업이 동시에 지급된 쿠키·경험치를 예전 값으로 덮어쓰지 않도록 바뀐 컬럼만 UPDATE한다.
+// 쿠키·경험치를 계산해서 저장하는 작업은 이것만으로 부족하므로 ForUpdate 메서드로 읽어야 한다.
+@DynamicUpdate
 @SQLDelete(sql = "UPDATE users SET deleted_at = now() WHERE id = ?")
 @SQLRestriction("deleted_at IS NULL")
 public class UserJpaEntity {

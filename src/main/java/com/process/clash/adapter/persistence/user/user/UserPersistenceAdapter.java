@@ -91,6 +91,22 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public List<User> findAllByIdsForUpdate(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return userJpaRepository.findAllByIdsForUpdate(ids).stream()
+                .map(userJpaMapper::toDomain).toList();
+    }
+
+    @Override
+    public List<User> findAllActiveForUpdate() {
+        return userJpaRepository.findAllByUserStatusForUpdate(UserStatus.ACTIVE).stream()
+                .map(userJpaMapper::toDomain).toList();
+    }
+
+    @Override
     public List<User> findByIdIn(Set<Long> ids) {
         return userJpaRepository.findByIdIn(ids).stream()
                 .map(userJpaMapper::toDomain)

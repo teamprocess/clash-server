@@ -28,7 +28,8 @@ public class SeasonFinishService {
 
     @Transactional
     public void resetAllUsersExp() {
-        List<User> users = userRepositoryPort.findAllOrderByTotalExpDesc();
+        // 쿠키와 경험치를 읽은 값으로 계산하므로 동시 지급과 겹치지 않게 잠근다
+        List<User> users = userRepositoryPort.findAllActiveForUpdate();
 
         if (users.isEmpty()) {
             log.info("시즌 리셋 대상 유저 없음");

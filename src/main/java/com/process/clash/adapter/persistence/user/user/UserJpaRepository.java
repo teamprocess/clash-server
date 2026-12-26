@@ -51,5 +51,14 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
     @Query("select u from UserJpaEntity u where u.id = :id")
     Optional<UserJpaEntity> findByIdForUpdate(@Param("id") Long id);
 
+    // 여러 행을 잠글 때는 교착을 막기 위해 항상 ID 순서로 잠근다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserJpaEntity u where u.id in :ids order by u.id")
+    List<UserJpaEntity> findAllByIdsForUpdate(@Param("ids") List<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserJpaEntity u where u.userStatus = :userStatus order by u.id")
+    List<UserJpaEntity> findAllByUserStatusForUpdate(@Param("userStatus") UserStatus userStatus);
+
     List<UserJpaEntity> findAllByUserStatusOrderByTotalExpDesc(UserStatus userStatus);
 }
