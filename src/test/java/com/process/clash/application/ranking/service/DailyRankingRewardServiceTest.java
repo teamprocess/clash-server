@@ -23,9 +23,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -52,7 +52,7 @@ class DailyRankingRewardServiceTest {
 
         service.rewardDailyRankingWinners();
 
-        verify(userRepositoryPort, never()).findByIdForUpdate(any());
+        verify(userRepositoryPort, never()).findAllByIdsForUpdate(any());
         verify(userRepositoryPort, never()).save(any());
         verify(userGoodsHistoryRepositoryPort, never()).save(any());
     }
@@ -75,7 +75,7 @@ class DailyRankingRewardServiceTest {
         User rank1 = createUser(1L, 100);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L))).thenReturn(List.of(rank1));
 
         service.rewardDailyRankingWinners();
 
@@ -91,8 +91,7 @@ class DailyRankingRewardServiceTest {
         User rank2 = createUser(2L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L, 2L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
-        when(userRepositoryPort.findByIdForUpdate(2L)).thenReturn(Optional.of(rank2));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L, 2L))).thenReturn(List.of(rank1, rank2));
 
         service.rewardDailyRankingWinners();
 
@@ -109,9 +108,7 @@ class DailyRankingRewardServiceTest {
         User rank3 = createUser(3L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L, 2L, 3L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
-        when(userRepositoryPort.findByIdForUpdate(2L)).thenReturn(Optional.of(rank2));
-        when(userRepositoryPort.findByIdForUpdate(3L)).thenReturn(Optional.of(rank3));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L, 2L, 3L))).thenReturn(List.of(rank1, rank2, rank3));
 
         service.rewardDailyRankingWinners();
 
@@ -126,7 +123,7 @@ class DailyRankingRewardServiceTest {
         User rank1 = createUser(1L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L))).thenReturn(List.of(rank1));
 
         service.rewardDailyRankingWinners();
 
@@ -139,8 +136,7 @@ class DailyRankingRewardServiceTest {
         User rank2 = createUser(2L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L, 2L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.empty());
-        when(userRepositoryPort.findByIdForUpdate(2L)).thenReturn(Optional.of(rank2));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L, 2L))).thenReturn(List.of(rank2));
 
         service.rewardDailyRankingWinners();
 
@@ -150,12 +146,29 @@ class DailyRankingRewardServiceTest {
     }
 
     @Test
+    @DisplayName("ID 순서로 조회되어도 순위에 맞는 쿠키를 지급한다")
+    void rewardDailyRankingWinners_usersReturnedInIdOrder_rewardsByRank() {
+        User rank2 = createUser(1L, 0);
+        User rank1 = createUser(2L, 0);
+        when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
+                .thenReturn(List.of(2L, 1L));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(2L, 1L))).thenReturn(List.of(rank2, rank1));
+
+        service.rewardDailyRankingWinners();
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepositoryPort, times(2)).save(captor.capture());
+        assertThat(captor.getAllValues()).extracting(User::id, User::totalCookie)
+                .containsExactly(tuple(2L, 1000), tuple(1L, 500));
+    }
+
+    @Test
     @DisplayName("쿠키 지급 시 UserGoodsHistory에 DAILY_RANKING_REWARD 카테고리로 기록을 저장한다")
     void rewardDailyRankingWinners_savesGoodsHistory() {
         User rank1 = createUser(1L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L))).thenReturn(List.of(rank1));
 
         service.rewardDailyRankingWinners();
 
@@ -176,9 +189,7 @@ class DailyRankingRewardServiceTest {
         User rank3 = createUser(3L, 0);
         when(userExpHistoryRepositoryPort.findTopUserIdsByDailyExp(any(), eq(3)))
                 .thenReturn(List.of(1L, 2L, 3L));
-        when(userRepositoryPort.findByIdForUpdate(1L)).thenReturn(Optional.of(rank1));
-        when(userRepositoryPort.findByIdForUpdate(2L)).thenReturn(Optional.of(rank2));
-        when(userRepositoryPort.findByIdForUpdate(3L)).thenReturn(Optional.of(rank3));
+        when(userRepositoryPort.findAllByIdsForUpdate(List.of(1L, 2L, 3L))).thenReturn(List.of(rank1, rank2, rank3));
 
         service.rewardDailyRankingWinners();
 

@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -42,11 +45,15 @@ public class DailyRankingRewardService {
             return;
         }
 
+        // 순위 순서로 한 명씩 잠그면 ID 순서로 갱신하는 다른 스케줄러와 교착이 생기므로 한 번에 잠근다
+        Map<Long, User> usersById = userRepositoryPort.findAllByIdsForUpdate(topUserIds).stream()
+                .collect(Collectors.toMap(User::id, Function.identity()));
+
         for (int i = 0; i < Math.min(topUserIds.size(), COOKIE_REWARDS.length); i++) {
             Long userId = topUserIds.get(i);
             int cookies = COOKIE_REWARDS[i];
 
-            User user = userRepositoryPort.findByIdForUpdate(userId).orElse(null);
+            User user = usersById.get(userId);
             if (user == null) {
                 log.warn("일별 랭킹 보상 지급 실패 - 유저 없음. rank={}, userId={}", i + 1, userId);
                 continue;
