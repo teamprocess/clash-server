@@ -1,6 +1,8 @@
 package com.process.clash.adapter.persistence.rival.battle;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +13,10 @@ import java.util.Optional;
 
 @Repository
 public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from BattleJpaEntity b where b.id = :id")
+    Optional<BattleJpaEntity> findByIdForUpdate(@Param("id") Long id);
 
     /**
      * 유저가 진행 중인 배틀이 있는지 확인 (만료된 IN_PROGRESS는 제외)
@@ -106,6 +112,7 @@ public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long
     /**
      * 종료 시각이 지났으나 아직 IN_PROGRESS 상태인 배틀 조회 → DONE 처리 (스케줄러용)
      * soft-delete된 라이벌(fk_rival_id IS NULL)은 제외
+     * 조회 경로가 먼저 잠근 배틀은 기다린 뒤 조건을 다시 확인하므로, 이미 DONE이 됐으면 결과에서 빠진다
      */
     @Query(value = """
         SELECT b.*
@@ -113,8 +120,10 @@ public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long
         WHERE b.battle_status = 'IN_PROGRESS'
           AND b.fk_rival_id IS NOT NULL
           AND b.end_at < NOW()
+        ORDER BY b.id
+        FOR UPDATE
     """, nativeQuery = true)
-    List<BattleJpaEntity> findExpiredInProgressBattles();
+    List<BattleJpaEntity> findExpiredInProgressBattlesForUpdate();
 
     /**
      * 유저 관련 PENDING 상태 배틀 신청 목록 조회
