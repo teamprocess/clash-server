@@ -107,8 +107,8 @@ public class BattlePersistenceAdapter implements BattleRepositoryPort {
     }
 
     @Override
-    public List<Battle> findExpiredInProgressBattles() {
-        return battleJpaRepository.findExpiredInProgressBattles()
+    public List<Battle> findExpiredInProgressBattlesForUpdate() {
+        return battleJpaRepository.findExpiredInProgressBattlesForUpdate()
                 .stream()
                 .map(battleJpaMapper::toDomain)
                 .toList();

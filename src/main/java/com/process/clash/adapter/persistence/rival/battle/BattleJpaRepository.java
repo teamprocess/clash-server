@@ -112,6 +112,7 @@ public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long
     /**
      * 종료 시각이 지났으나 아직 IN_PROGRESS 상태인 배틀 조회 → DONE 처리 (스케줄러용)
      * soft-delete된 라이벌(fk_rival_id IS NULL)은 제외
+     * 조회 경로가 먼저 잠근 배틀은 기다린 뒤 조건을 다시 확인하므로, 이미 DONE이 됐으면 결과에서 빠진다
      */
     @Query(value = """
         SELECT b.*
@@ -119,8 +120,10 @@ public interface BattleJpaRepository extends JpaRepository<BattleJpaEntity, Long
         WHERE b.battle_status = 'IN_PROGRESS'
           AND b.fk_rival_id IS NOT NULL
           AND b.end_at < NOW()
+        ORDER BY b.id
+        FOR UPDATE
     """, nativeQuery = true)
-    List<BattleJpaEntity> findExpiredInProgressBattles();
+    List<BattleJpaEntity> findExpiredInProgressBattlesForUpdate();
 
     /**
      * 유저 관련 PENDING 상태 배틀 신청 목록 조회

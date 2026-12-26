@@ -81,13 +81,13 @@ class BattleFinishServiceTest {
         User winner = mockUser(FIRST_USER_ID, 0);
         User loser = mockUser(SECOND_USER_ID, 0);
 
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of(inProgressBattle));
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of(inProgressBattle));
         when(rivalRepositoryPort.findByIdIn(Set.of(RIVAL_ID))).thenReturn(List.of(rival));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 10.0));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 5.0));
-        when(userRepositoryPort.findByIdIn(anySet())).thenReturn(List.of(winner, loser));
+        when(userRepositoryPort.findAllByIdsForUpdate(anyList())).thenReturn(List.of(winner, loser));
 
         battleFinishService.finishExpiredBattles();
 
@@ -110,13 +110,13 @@ class BattleFinishServiceTest {
         User winner = mockUser(FIRST_USER_ID, 0);
         User loser = mockUser(SECOND_USER_ID, 0);
 
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of(inProgressBattle));
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of(inProgressBattle));
         when(rivalRepositoryPort.findByIdIn(Set.of(RIVAL_ID))).thenReturn(List.of(rival));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 10.0));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 5.0));
-        when(userRepositoryPort.findByIdIn(anySet())).thenReturn(List.of(winner, loser));
+        when(userRepositoryPort.findAllByIdsForUpdate(anyList())).thenReturn(List.of(winner, loser));
 
         battleFinishService.finishExpiredBattles();
 
@@ -151,13 +151,13 @@ class BattleFinishServiceTest {
         User winner = mockUser(FIRST_USER_ID, 0);
         User loser = mockUser(SECOND_USER_ID, 0);
 
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of(inProgressBattle));
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of(inProgressBattle));
         when(rivalRepositoryPort.findByIdIn(Set.of(RIVAL_ID))).thenReturn(List.of(rival));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
                 .thenReturn(Map.of(2L, 10.0));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(2L, 5.0));
-        when(userRepositoryPort.findByIdIn(anySet())).thenReturn(List.of(winner, loser));
+        when(userRepositoryPort.findAllByIdsForUpdate(anyList())).thenReturn(List.of(winner, loser));
 
         battleFinishService.finishExpiredBattles();
 
@@ -189,13 +189,13 @@ class BattleFinishServiceTest {
         User winner = mockUser(FIRST_USER_ID, 0);
         User loser = mockUser(SECOND_USER_ID, 0);
 
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of(inProgressBattle));
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of(inProgressBattle));
         when(rivalRepositoryPort.findByIdIn(Set.of(RIVAL_ID))).thenReturn(List.of(rival));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
                 .thenReturn(Map.of(3L, 10.0));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(3L, 5.0));
-        when(userRepositoryPort.findByIdIn(anySet())).thenReturn(List.of(winner, loser));
+        when(userRepositoryPort.findAllByIdsForUpdate(anyList())).thenReturn(List.of(winner, loser));
 
         battleFinishService.finishExpiredBattles();
 
@@ -227,13 +227,13 @@ class BattleFinishServiceTest {
         User first = mockUser(FIRST_USER_ID, 0);
         User second = mockUser(SECOND_USER_ID, 0);
 
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of(inProgressBattle));
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of(inProgressBattle));
         when(rivalRepositoryPort.findByIdIn(Set.of(RIVAL_ID))).thenReturn(List.of(rival));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(FIRST_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 10.0));
         when(userExpHistoryRepositoryPort.findAverageExpForBattles(eq(SECOND_USER_ID), anyList()))
                 .thenReturn(Map.of(1L, 10.0));
-        when(userRepositoryPort.findByIdIn(anySet())).thenReturn(List.of(first, second));
+        when(userRepositoryPort.findAllByIdsForUpdate(anyList())).thenReturn(List.of(first, second));
 
         battleFinishService.finishExpiredBattles();
 
@@ -251,7 +251,7 @@ class BattleFinishServiceTest {
     @Test
     @DisplayName("종료할 배틀이 없으면 saveAll을 호출하지 않는다")
     void finishExpiredBattles_doesNotCallSaveAll_whenNoBattlesToProcess() {
-        when(battleRepositoryPort.findExpiredInProgressBattles()).thenReturn(List.of());
+        when(battleRepositoryPort.findExpiredInProgressBattlesForUpdate()).thenReturn(List.of());
 
         battleFinishService.finishExpiredBattles();
 

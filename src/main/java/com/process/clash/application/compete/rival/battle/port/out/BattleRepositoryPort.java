@@ -19,6 +19,6 @@ public interface BattleRepositoryPort {
     boolean existsPendingBattleByRivalId(Long rivalId);
     void rejectAllActiveBattlesByUserId(Long userId);
     void rejectAllActiveBattlesByRivalId(Long rivalId);
-    List<Battle> findExpiredInProgressBattles();
+    List<Battle> findExpiredInProgressBattlesForUpdate();
     List<Battle> findPendingBattlesByUserId(Long userId);
 }

@@ -45,7 +45,7 @@ public class BattleFinishService {
     private final UserGoodsHistoryRepositoryPort userGoodsHistoryRepositoryPort;
 
     public void finishExpiredBattles() {
-        List<Battle> expiredInProgress = battleRepositoryPort.findExpiredInProgressBattles();
+        List<Battle> expiredInProgress = battleRepositoryPort.findExpiredInProgressBattlesForUpdate();
 
         if (expiredInProgress.isEmpty()) {
             return;
@@ -163,7 +163,7 @@ public class BattleFinishService {
         }
         if (userIds.isEmpty()) return;
 
-        Map<Long, User> userMap = userRepositoryPort.findByIdIn(userIds).stream()
+        Map<Long, User> userMap = userRepositoryPort.findAllByIdsForUpdate(List.copyOf(userIds)).stream()
                 .collect(Collectors.toMap(User::id, u -> u));
 
         List<UserGoodsHistory> historyToSave = new ArrayList<>();
