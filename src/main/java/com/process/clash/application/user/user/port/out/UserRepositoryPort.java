@@ -26,6 +26,10 @@ public interface UserRepositoryPort {
     void flush();
 
     List<User> findAllByIds(List<Long> ids);
+    /** ID 순서로 잠그고, 같은 순서로 돌려준다. */
+    List<User> findAllByIdsForUpdate(List<Long> ids);
+    /** ID 순서로 잠그고, 같은 순서로 돌려준다. */
+    List<User> findAllActiveForUpdate();
     List<User> findByIdIn(Set<Long> ids);
     void deleteById(Long id);
     Optional<User> findByIdIncludingDeleted(Long id);
