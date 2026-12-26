@@ -201,7 +201,7 @@ public interface RecordActiveSessionV2JpaRepository extends JpaRepository<Record
         left join record_active_sessions_v2 ss
             on ss.fk_user_id = u.id
             and ss.started_at < :endDate
-            and coalesce(ss.ended_at, :now) >= :startDate
+            and (ss.ended_at >= :startDate or ss.ended_at is null)
         left join rivals r on
             ((r.fk_first_user_id = u.id and r.fk_second_user_id = :userId)
                 or (r.fk_second_user_id = u.id and r.fk_first_user_id = :userId))

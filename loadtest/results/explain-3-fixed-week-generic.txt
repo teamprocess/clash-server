@@ -1,0 +1,41 @@
+-- 3-fixed / WEEK / generic plan / 7회 중간값 9.9 ms
+-- start=2026-12-20 06:00+09, now=end=2026-12-26T19:13:44.160432+09:00
+
+Sort  (cost=21830.33..21832.83 rows=1001 width=564) (actual time=11.238..11.256 rows=1001 loops=1)
+  Sort Key: ((COALESCE(sum(CASE WHEN (ss.started_at IS NOT NULL) THEN EXTRACT(epoch FROM (LEAST(COALESCE(ss.ended_at, $4), $3) - GREATEST(ss.started_at, $2))) ELSE NULL::numeric END), '0'::numeric))::bigint) DESC
+  Sort Method: quicksort  Memory: 103kB
+  Buffers: shared hit=445
+  ->  HashAggregate  (cost=21762.92..21780.44 rows=1001 width=564) (actual time=11.005..11.124 rows=1001 loops=1)
+        Group Key: u.id
+        Batches: 1  Memory Usage: 577kB
+        Buffers: shared hit=442
+        ->  Hash Right Join  (cost=4303.44..20595.83 rows=66691 width=579) (actual time=0.834..6.060 rows=35101 loops=1)
+              Hash Cond: (ss.fk_user_id = u.id)
+              Buffers: shared hit=442
+              ->  Bitmap Heap Scan on record_active_sessions_v2 ss  (cost=4222.89..19598.29 rows=66691 width=24) (actual time=0.340..2.330 rows=35100 loops=1)
+                    Recheck Cond: ((ended_at >= $2) OR (ended_at IS NULL))
+                    Filter: (started_at < $3)
+                    Heap Blocks: exact=363
+                    Buffers: shared hit=404
+                    ->  BitmapOr  (cost=4222.89..4222.89 rows=200093 width=0) (actual time=0.328..0.328 rows=0 loops=1)
+                          Buffers: shared hit=41
+                          ->  Bitmap Index Scan on idx_record_active_sessions_v2_ended_at  (cost=0.00..4184.67 rows=200033 width=0) (actual time=0.324..0.324 rows=35000 loops=1)
+                                Index Cond: (ended_at >= $2)
+                                Buffers: shared hit=38
+                          ->  Bitmap Index Scan on idx_record_active_sessions_v2_ended_at  (cost=0.00..4.88 rows=60 width=0) (actual time=0.004..0.004 rows=100 loops=1)
+                                Index Cond: (ended_at IS NULL)
+                                Buffers: shared hit=3
+              ->  Hash  (cost=68.03..68.03 rows=1001 width=563) (actual time=0.491..0.491 rows=1001 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 80kB
+                    Buffers: shared hit=38
+                    ->  Nested Loop Left Join  (cost=0.00..68.03 rows=1001 width=563) (actual time=0.015..0.415 rows=1001 loops=1)
+                          Join Filter: (((r.fk_first_user_id = u.id) AND (r.fk_second_user_id = $1)) OR ((r.fk_second_user_id = u.id) AND (r.fk_first_user_id = $1)))
+                          Buffers: shared hit=38
+                          ->  Seq Scan on users u  (cost=0.00..48.01 rows=1001 width=555) (actual time=0.013..0.097 rows=1001 loops=1)
+                                Buffers: shared hit=38
+                          ->  Seq Scan on rivals r  (cost=0.00..0.00 rows=1 width=24) (actual time=0.000..0.000 rows=0 loops=1001)
+                                Filter: (((rival_linking_status)::text = 'ACCEPTED'::text) AND ((fk_second_user_id = $1) OR (fk_first_user_id = $1)))
+Planning:
+  Buffers: shared hit=333
+Planning Time: 0.587 ms
+Execution Time: 11.332 ms

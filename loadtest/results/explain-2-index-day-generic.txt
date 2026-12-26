@@ -1,0 +1,32 @@
+-- 2-index / DAY / generic plan / 7회 중간값 26.6 ms
+-- start=2026-12-26 06:00+09, now=end=2026-12-26T19:05:18.384658+09:00
+
+Sort  (cost=23607.13..23609.64 rows=1001 width=564) (actual time=32.485..32.503 rows=1001 loops=1)
+  Sort Key: ((COALESCE(sum(CASE WHEN (ss.started_at IS NOT NULL) THEN EXTRACT(epoch FROM (LEAST(COALESCE(ss.ended_at, $4), $3) - GREATEST(ss.started_at, $2))) ELSE NULL::numeric END), '0'::numeric))::bigint) DESC
+  Sort Method: quicksort  Memory: 103kB
+  Buffers: shared hit=12415
+  ->  HashAggregate  (cost=23539.73..23557.25 rows=1001 width=564) (actual time=32.248..32.382 rows=1001 loops=1)
+        Group Key: u.id
+        Batches: 1  Memory Usage: 577kB
+        Buffers: shared hit=12412
+        ->  Hash Right Join  (cost=80.54..22372.86 rows=66678 width=579) (actual time=12.131..31.404 rows=5101 loops=1)
+              Hash Cond: (ss.fk_user_id = u.id)
+              Buffers: shared hit=12412
+              ->  Seq Scan on record_active_sessions_v2 ss  (cost=0.00..21375.50 rows=66678 width=24) (actual time=11.617..30.393 rows=5100 loops=1)
+                    Filter: ((started_at < $3) AND (COALESCE(ended_at, $4) >= $2))
+                    Rows Removed by Filter: 595000
+                    Buffers: shared hit=12374
+              ->  Hash  (cost=68.03..68.03 rows=1001 width=563) (actual time=0.506..0.507 rows=1001 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 80kB
+                    Buffers: shared hit=38
+                    ->  Nested Loop Left Join  (cost=0.00..68.03 rows=1001 width=563) (actual time=0.017..0.431 rows=1001 loops=1)
+                          Join Filter: (((r.fk_first_user_id = u.id) AND (r.fk_second_user_id = $1)) OR ((r.fk_second_user_id = u.id) AND (r.fk_first_user_id = $1)))
+                          Buffers: shared hit=38
+                          ->  Seq Scan on users u  (cost=0.00..48.01 rows=1001 width=555) (actual time=0.015..0.098 rows=1001 loops=1)
+                                Buffers: shared hit=38
+                          ->  Seq Scan on rivals r  (cost=0.00..0.00 rows=1 width=24) (actual time=0.000..0.000 rows=0 loops=1001)
+                                Filter: (((rival_linking_status)::text = 'ACCEPTED'::text) AND ((fk_second_user_id = $1) OR (fk_first_user_id = $1)))
+Planning:
+  Buffers: shared hit=327
+Planning Time: 0.611 ms
+Execution Time: 32.582 ms
